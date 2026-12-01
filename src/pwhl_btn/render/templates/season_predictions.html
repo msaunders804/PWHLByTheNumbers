@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700;800;900&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --ink:#0d0d0d; --ink-2:rgba(0,0,0,0.55); --ink-3:rgba(0,0,0,0.32);
+    --purple:#5e17eb; --bar:#7c3aed; --track:rgba(124,58,237,0.10);
+    --surface:#f7f4ff; --page:#ede8fb; --rule:rgba(0,0,0,0.08);
+  }
+  body { width:1080px; height:1920px; background:var(--page); color:var(--ink);
+         font-family:'Barlow Condensed',sans-serif; overflow:hidden; position:relative; }
+  .top-bar { position:absolute; top:0; left:0; right:0; height:8px; z-index:5;
+             background:linear-gradient(to right,#5e17eb,#8c52ff,#c49fff); }
+  .bg { position:absolute; inset:0; z-index:0;
+        background: radial-gradient(ellipse at 85% 5%,rgba(94,23,235,0.14) 0%,transparent 50%),
+                    radial-gradient(ellipse at 5% 95%,rgba(94,23,235,0.10) 0%,transparent 50%), var(--page); }
+  .watermark { position:absolute; z-index:1; bottom:-60px; right:-40px; font-family:'Bebas Neue',sans-serif;
+               font-size:500px; line-height:1; color:rgba(140,82,255,0.05); }
+  .brand { position:absolute; top:40px; left:64px; font-family:'Bebas Neue',sans-serif; font-size:32px;
+           letter-spacing:6px; color:rgba(0,0,0,0.2); z-index:10; }
+  .badge { position:absolute; top:32px; right:64px; display:flex; align-items:center; gap:10px;
+           background:rgba(140,82,255,0.09); border:1.5px solid rgba(140,82,255,0.35); border-radius:100px;
+           padding:10px 26px; z-index:10; }
+  .badge-dot { width:8px; height:8px; border-radius:50%; background:#8c52ff; }
+  .badge-text { font-size:20px; font-weight:700; letter-spacing:4px; color:var(--purple); text-transform:uppercase; }
+
+  .slide { position:relative; z-index:10; width:1080px; height:1920px; display:flex; flex-direction:column;
+           padding:112px 64px 0; }
+
+  .header { text-align:center; margin-bottom:26px; }
+  .eyebrow { font-weight:700; font-size:26px; letter-spacing:7px; color:var(--ink-3); text-transform:uppercase; }
+  .title { font-family:'Bebas Neue',sans-serif; font-size:138px; line-height:0.86; color:var(--ink); }
+  .title-accent { font-family:'Bebas Neue',sans-serif; font-size:138px; line-height:0.86; color:#8c52ff; }
+  .sub { margin-top:14px; font-size:24px; font-weight:700; letter-spacing:3px; color:var(--ink-3); text-transform:uppercase; }
+
+  .conf { background:var(--surface); border:1.5px solid rgba(140,82,255,0.14); border-radius:20px;
+          padding:20px 26px 14px; margin-bottom:20px; }
+  .conf-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:6px; }
+  .conf-name { font-family:'Bebas Neue',sans-serif; font-size:44px; letter-spacing:3px; color:var(--purple); }
+  .col-heads { display:flex; gap:0; align-items:baseline; }
+  .col-head { font-family:'Barlow Condensed',sans-serif; font-size:17px; line-height:1; font-weight:800; letter-spacing:3px;
+              color:var(--ink-3); text-transform:uppercase; text-align:right; }
+  .col-head.h-playoff { width:118px; }
+  .col-head.h-cup { width:96px; }
+
+  .row { display:flex; align-items:center; height:76px; border-top:1.5px solid var(--rule); }
+  .row:first-of-type { border-top:none; }
+  .logo { width:52px; height:52px; object-fit:contain; margin-right:14px; flex-shrink:0; }
+  .code { font-family:'Bebas Neue',sans-serif; font-size:38px; letter-spacing:2px; width:74px; flex-shrink:0; }
+  .bar-wrap { flex:1; margin:0 22px 0 6px; position:relative; }
+  .track { height:20px; background:var(--track); border-radius:4px; position:relative; overflow:hidden; }
+  .fill { position:absolute; left:0; top:0; bottom:0; background:var(--bar); border-radius:0 4px 4px 0; }
+  .pct { width:118px; text-align:right; font-family:'Bebas Neue',sans-serif; font-size:52px; line-height:1; color:var(--ink); }
+  .cup { width:96px; text-align:right; font-family:'Bebas Neue',sans-serif; font-size:34px; line-height:1; color:var(--ink-2); }
+
+  .cutoff { display:flex; align-items:center; gap:12px; height:30px; }
+  .cutoff-line { flex:1; height:0; border-top:2px dashed rgba(94,23,235,0.35); }
+  .cutoff-label { font-size:15px; font-weight:800; letter-spacing:3px; color:rgba(94,23,235,0.7); text-transform:uppercase; }
+
+  .scale { display:flex; justify-content:space-between; margin:2px 214px 0 146px; font-size:15px; font-weight:700;
+           letter-spacing:2px; color:var(--ink-3); }
+
+  .callout { display:flex; gap:22px; align-items:center; background:var(--purple); color:#fff; border-radius:20px;
+             padding:24px 30px; margin-top:2px; }
+  .callout-big { font-family:'Bebas Neue',sans-serif; font-size:82px; line-height:0.9; white-space:nowrap; }
+  .callout-text { font-size:27px; font-weight:700; line-height:1.25; letter-spacing:0.5px; }
+  .callout-text b { color:#ffd166; font-weight:800; }
+
+  .note { margin-top:16px; white-space:nowrap; text-align:center; font-size:19px; font-weight:600; letter-spacing:1.5px; color:var(--ink-3);
+          text-transform:uppercase; line-height:1.45; }
+
+  .footer { position:absolute; bottom:44px; left:64px; right:64px; display:flex; justify-content:space-between;
+            align-items:center; border-top:1.5px solid var(--rule); padding-top:20px; z-index:10; }
+  .footer-brand { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:4px; color:rgba(0,0,0,0.25); }
+  .footer-season { font-size:18px; font-weight:700; letter-spacing:2px; color:rgba(0,0,0,0.25); text-transform:uppercase; }
+</style>
+</head>
+<body>
+<div class="top-bar"></div>
+<div class="bg"></div>
+<div class="watermark">BTN</div>
+<div class="brand">BTN</div>
+<div class="badge"><div class="badge-dot"></div><div class="badge-text">{{ badge }}</div></div>
+
+<div class="slide">
+  <div class="header">
+    <div class="eyebrow">PWHL 2026–27 · {{ n_sims }} simulated seasons</div>
+    <div class="title">WAY TOO EARLY</div>
+    <div class="title-accent">PLAYOFF ODDS</div>
+    <div class="sub">Top 4 in each conference make the playoffs</div>
+  </div>
+
+  {% for conf in conferences %}
+  <div class="conf">
+    <div class="conf-head">
+      <div class="conf-name">{{ conf.name }}</div>
+      <div class="col-heads"><div class="col-head h-playoff">Playoffs</div><div class="col-head h-cup">Cup</div></div>
+    </div>
+    {% for t in conf.teams %}
+      {% if loop.index == 5 %}
+      <div class="cutoff"><div class="cutoff-line"></div><div class="cutoff-label">Projected playoff line</div><div class="cutoff-line"></div></div>
+      {% endif %}
+      <div class="row">
+        {% if t.logo %}<img class="logo" src="{{ t.logo }}">{% else %}<div class="logo"></div>{% endif %}
+        <div class="code">{{ t.team }}</div>
+        <div class="bar-wrap"><div class="track"><div class="fill" style="width:{{ t.playoff_pct }}%"></div></div></div>
+        <div class="pct">{{ "%.0f"|format(t.playoff_pct) }}%</div>
+        <div class="cup">{{ "%.0f"|format(t.cup_pct) }}%</div>
+      </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+
+  <div class="callout">
+    <div class="callout-big">{{ callout_big }}</div>
+    <div class="callout-text">{{ callout_html | safe }}</div>
+  </div>
+
+  <div class="note">{{ note }}</div>
+</div>
+
+<div class="footer">
+  <div class="footer-brand">PWHL BY THE NUMBERS</div>
+  <div class="footer-season">Preseason projection · {{ as_of }}</div>
+</div>
+</body>
+</html>

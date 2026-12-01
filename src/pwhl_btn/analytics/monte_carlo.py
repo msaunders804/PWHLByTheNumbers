@@ -2,9 +2,14 @@
 monte_carlo.py — PWHL playoff probability simulation.
 
 Simulates the remaining season schedule N times to estimate:
-  - Playoff clinch probability (top 4 of 8 teams)
-  - Walter Cup probability (1st place finish)
+  - Playoff probability (top 4 in each 6-team conference, 2026-27 format)
+  - Conference 1st-place probability
+  - Walter Cup probability (bracket simulated: Bo3 round one, Bo5 conf final + final)
   - Expected final point total (mean ± std dev)
+
+Early in the season, team strength is blended with the player-based preseason
+projection (analytics/player_projection.py --export), fading out as games are played.
+run_validation() still uses the old 8-team, top-4-overall format for past seasons.
 
 Win probability model (per game):
   strength(team) = 0.35 * pts_pct
@@ -30,6 +35,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 from pwhl_btn.db.db_queries import get_remaining_schedule, get_simulation_inputs
+from pwhl_btn.analytics.player_projection import CONFERENCES
 
 BASE_DIR    = Path(__file__).resolve().parent.parent
 OUTPUT_DIR  = BASE_DIR / "output"
@@ -199,6 +205,95 @@ def simulate_once(
     return pts
 
 
+# ── Conferences, playoff bracket & preseason prior (2026-27, 12 teams) ─────────
+#
+# Format: top 4 in each conference qualify. The 1st seed picks its round-one
+# opponent from the 3rd/4th seeds (we assume it picks the weaker one by strength).
+# Round one is best-of-3, the conference final and Walter Cup Final best-of-5.
+
+
+CONFERENCE_OF = {code: conf for conf, codes in CONFERENCES.items() for code in codes}
+ROUND1_GAMES  = 3
+CONF_FINAL_GAMES = 5
+FINAL_GAMES   = 5
+
+PRESEASON_PRIOR_FILE  = OUTPUT_DIR / "season_projection.json"   # from player_projection --export
+PRIOR_GAMES_EQUIVALENT = 10   # preseason prior counts as 10 games; in-season data takes over after
+
+
+def _conference_groups(teams: dict) -> dict[str, list[int]]:
+    """team_ids grouped by conference; unknown codes fall back to one league-wide group."""
+    groups = defaultdict(list)
+    for tid, t in teams.items():
+        groups[CONFERENCE_OF.get(t["team_code"], "League")].append(tid)
+    return dict(groups)
+
+
+def _by_seed(tids: list[int], pts: dict[int, int], rng: random.Random) -> tuple[int, int]:
+    hi, lo = sorted(tids, key=lambda t: (pts.get(t, 0), rng.random()), reverse=True)
+    return hi, lo
+
+
+def _play_series(high: int, low: int, games: int, strength: dict[int, float],
+                 rng: random.Random) -> int:
+    """Best-of-`games` series; the higher seed hosts the odd-numbered decider."""
+    need = games // 2 + 1
+    w_hi = w_lo = 0
+    for g in range(games):
+        hi_home = g % 2 == 0 if games == 3 else g in (0, 1, 4)   # ABA or AABBA
+        p_hi = win_prob(high, low, strength) if hi_home else 1 - win_prob(low, high, strength)
+        if rng.random() < p_hi:
+            w_hi += 1
+        else:
+            w_lo += 1
+        if w_hi == need:
+            return high
+        if w_lo == need:
+            return low
+    return high
+
+
+def _play_conference_bracket(seeds: list[int], pts: dict[int, int],
+                             strength: dict[int, float], rng: random.Random) -> int:
+    if len(seeds) < 4:
+        return seeds[0]
+    s1, s2, s3, s4 = seeds
+    pick  = min((s3, s4), key=lambda t: strength[t])
+    other = s4 if pick == s3 else s3
+    w1 = _play_series(s1, pick,  ROUND1_GAMES, strength, rng)
+    w2 = _play_series(s2, other, ROUND1_GAMES, strength, rng)
+    return _play_series(*_by_seed([w1, w2], pts, rng), CONF_FINAL_GAMES, strength, rng)
+
+
+def blend_with_preseason_prior(teams: dict, strength: dict[int, float]) -> dict[int, float]:
+    """
+    Early in the season the in-season composite has little or no data (at 0 GP
+    every team normalises to the same value). Blend in the player-based preseason
+    projection, weighted gp / (gp + PRIOR_GAMES_EQUIVALENT) toward in-season form.
+    The prior is expressed on the same scale: mean in-season strength × the team's
+    projected points share relative to the league mean.
+    """
+    if not PRESEASON_PRIOR_FILE.exists():
+        return strength
+    prior = json.loads(PRESEASON_PRIOR_FILE.read_text(encoding="utf-8"))
+    pct = {code: p["proj_pts"] / (3 * p["gp"]) for code, p in prior.items() if p.get("gp")}
+    if not pct:
+        return strength
+    pct_mean = mean(pct.values())
+    s_mean   = mean(strength.values())
+    blended = {}
+    for tid, s in strength.items():
+        t = teams[tid]
+        p = pct.get(t["team_code"])
+        if p is None:
+            blended[tid] = s
+            continue
+        w = t["gp"] / (t["gp"] + PRIOR_GAMES_EQUIVALENT)
+        blended[tid] = w * s + (1 - w) * s_mean * (p / pct_mean)
+    print(f"  [prior] Blended preseason projection ({PRESEASON_PRIOR_FILE.name}) into team strength")
+    return blended
+
+
 # ── Main simulation ────────────────────────────────────────────────────────────
 
 def run_simulation(n: int = DEFAULT_N) -> dict:
@@ -231,11 +326,13 @@ def run_simulation(n: int = DEFAULT_N) -> dict:
 
     print(f"  Teams: {len(teams)} | Remaining games: {len(remaining)} | Simulations: {n:,}")
 
-    strength     = build_strength_map(teams)
+    strength     = blend_with_preseason_prior(teams, build_strength_map(teams))
     current_pts  = {tid: t["pts"] for tid, t in teams.items()}
+    conf_teams   = _conference_groups(teams)
 
     # Accumulators
     playoff_counts    = defaultdict(int)
+    conf_first_counts = defaultdict(int)
     walter_cup_counts = defaultdict(int)
     pts_accumulator   = defaultdict(list)
 
@@ -243,16 +340,23 @@ def run_simulation(n: int = DEFAULT_N) -> dict:
 
     for i in range(n):
         final_pts = simulate_once(remaining, current_pts, strength, rng)
-
-        # Rank teams by final points (ties broken randomly — no tiebreaker data)
-        ranked = sorted(final_pts.items(), key=lambda x: (x[1], rng.random()), reverse=True)
-
-        for rank, (tid, pts) in enumerate(ranked):
+        for tid, pts in final_pts.items():
             pts_accumulator[tid].append(pts)
-            if rank < PLAYOFF_SPOTS:
+
+        # Top PLAYOFF_SPOTS per conference qualify (ties broken randomly — no
+        # tiebreaker data), then the bracket is played out for the Walter Cup.
+        finalists = []
+        for tids in conf_teams.values():
+            seeds = sorted(tids, key=lambda t: (final_pts.get(t, 0), rng.random()),
+                           reverse=True)[:PLAYOFF_SPOTS]
+            for tid in seeds:
                 playoff_counts[tid] += 1
-            if rank == 0:
-                walter_cup_counts[tid] += 1
+            conf_first_counts[seeds[0]] += 1
+            finalists.append(_play_conference_bracket(seeds, final_pts, strength, rng))
+        champ = finalists[0]
+        if len(finalists) == 2:
+            champ = _play_series(*_by_seed(finalists, final_pts, rng), FINAL_GAMES, strength, rng)
+        walter_cup_counts[champ] += 1
 
     # Build results
     results = {}
@@ -260,10 +364,12 @@ def run_simulation(n: int = DEFAULT_N) -> dict:
         all_pts = pts_accumulator[tid]
         results[tid] = {
             "team_code":        t["team_code"],
+            "conference":       CONFERENCE_OF.get(t["team_code"]),
             "current_pts":      t["pts"],
             "gp":               t["gp"],
             "games_remaining":  t["games_remaining"],
             "playoff_pct":      round(playoff_counts[tid]    / n * 100, 1),
+            "conf_first_pct":   round(conf_first_counts[tid] / n * 100, 1),
             "walter_cup_pct":   round(walter_cup_counts[tid] / n * 100, 1),
             "proj_pts_mean":    round(mean(all_pts), 1),
             "proj_pts_std":     round(stdev(all_pts), 1) if len(all_pts) > 1 else 0.0,
