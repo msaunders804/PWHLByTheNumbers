@@ -16,7 +16,7 @@ from pwhl_btn.ingest.hockeytech import API_BASE, with_auth
 
 engine  = get_engine()
 Session = sessionmaker(bind=engine)
-SEASON_ID = 8
+SEASON_ID = 11   # HockeyTech id: 2026-27 regular season
 
 # ── Team logo helper ───────────────────────────────────────────────────────────
 TEAM_CODE_MAP = {
@@ -28,6 +28,11 @@ TEAM_CODE_MAP = {
     "SEA": "SEA_50x50",
     "TOR": "TOR_50x50",
     "VAN": "VAN_50x50",
+    # Season 9 (2026-27) expansion teams
+    "DET": "DET_50x50",   # Detroit Clutch
+    "HAM": "HAM_50x50",   # Hamilton Havoc
+    "VGS": "VGS_50x50",     # Vegas Vanguards
+    "SJ": "SJ_50x50",     # San Jose Sea Lions
 }
 
 _THIS_DIR   = Path(__file__).resolve().parent   # root dir (db_queries.py lives here)
@@ -284,7 +289,7 @@ def get_clinch_data(season_id: int = 8, before_date=None) -> dict[int, dict]:
             LEFT JOIN games g ON (g.home_team_id = t.team_id OR g.away_team_id = t.team_id)
                               AND g.season_id = :sid AND g.game_status = 'final'
                               {date_filter}
-            WHERE t.season_id = :sid
+            WHERE t.team_id IN (SELECT home_team_id FROM games WHERE season_id = :sid UNION SELECT away_team_id FROM games WHERE season_id = :sid)
             GROUP BY t.team_id, t.team_code
         """), params).fetchall()
 
@@ -395,7 +400,7 @@ def get_clinch_carousel_data(team_code: str, season_id: int = 8) -> dict:
     session = Session()
     try:
         team = session.execute(text(
-            "SELECT team_id, team_name FROM teams WHERE team_code = :code AND season_id = :sid LIMIT 1"
+            "SELECT team_id, team_name FROM teams WHERE team_code = :code LIMIT 1"
         ), {"code": team_code, "sid": season_id}).fetchone()
         if not team:
             raise ValueError(f"Team '{team_code}' not found for season {season_id}")
@@ -563,7 +568,7 @@ def get_clinch_carousel_data(team_code: str, season_id: int = 8) -> dict:
 def _team_id_for_code(team_code: str, session, season_id: int) -> int | None:
     """Look up team_id by team_code within a session."""
     row = session.execute(
-        text("SELECT team_id FROM teams WHERE team_code = :code AND season_id = :sid LIMIT 1"),
+        text("SELECT team_id FROM teams WHERE team_code = :code LIMIT 1"),
         {"code": team_code, "sid": season_id}
     ).fetchone()
     return row.team_id if row else None
@@ -916,7 +921,7 @@ def get_spotlight_player():
                 WHERE g2.season_id = :sid
                 GROUP BY s2.player_id, s2.team_id
             ) latest ON latest.player_id = p.player_id
-            JOIN teams t ON t.team_id = latest.team_id AND t.season_id = :sid
+            JOIN teams t ON t.team_id = latest.team_id
             WHERE (p.position IS NULL OR p.position != 'G')
               {exclude_clause}
             ORDER BY RAND()
@@ -1068,7 +1073,7 @@ def get_spotlight_player_by_id(player_id: int) -> dict | None:
                 WHERE g2.season_id = :sid
                 GROUP BY s2.player_id, s2.team_id
             ) latest ON latest.player_id = p.player_id
-            JOIN teams t ON t.team_id = latest.team_id AND t.season_id = :sid
+            JOIN teams t ON t.team_id = latest.team_id
             WHERE p.player_id = :pid
             LIMIT 1
         """), {"sid": SEASON_ID, "pid": player_id}).fetchone()
@@ -1102,7 +1107,7 @@ def get_spotlight_player_by_name(name: str) -> dict | None:
                 WHERE g2.season_id = :sid
                 GROUP BY s2.player_id, s2.team_id
             ) latest ON latest.player_id = p.player_id
-            JOIN teams t ON t.team_id = latest.team_id AND t.season_id = :sid
+            JOIN teams t ON t.team_id = latest.team_id
             WHERE CONCAT(p.first_name, ' ', p.last_name) LIKE :name
             ORDER BY p.last_name
             LIMIT 1
@@ -1674,7 +1679,7 @@ def get_hot_player() -> dict | None:
             FROM player_game_stats s
             JOIN players p ON p.player_id = s.player_id
             JOIN games g ON g.game_id = s.game_id
-            JOIN teams t ON t.team_id = s.team_id AND t.season_id = :sid
+            JOIN teams t ON t.team_id = s.team_id
             WHERE g.season_id = :sid
               AND g.game_status = 'final'
               AND (p.position IS NULL OR p.position != 'G')
@@ -1858,8 +1863,8 @@ def get_remaining_schedule() -> list[dict]:
                 ht.team_code AS home_code,
                 at.team_code AS away_code
             FROM games g
-            JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-            JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+            JOIN teams ht ON ht.team_id = g.home_team_id
+            JOIN teams at ON at.team_id = g.away_team_id
             WHERE g.season_id    = :sid
               AND g.game_status != 'final'
             ORDER BY g.date ASC, g.game_id ASC
@@ -1926,17 +1931,21 @@ def get_simulation_inputs() -> dict[int, dict]:
                 FROM games g
                 WHERE g.season_id = :sid AND g.game_status = 'final'
             )
+            -- Start from every team on the season's schedule (LEFT JOIN) so teams
+            -- with no completed games yet — e.g. before opening night — still appear.
             SELECT
                 t.team_id,
                 t.team_code,
-                COUNT(*)                                                    AS gp,
-                SUM(CASE WHEN win=1 AND result_type='REG' THEN 3
-                         WHEN win=1 AND result_type IN ('OT','SO') THEN 2
-                         ELSE 0 END) + SUM(otl) + SUM(sol)                 AS pts,
+                COUNT(r.team_id)                                            AS gp,
+                COALESCE(SUM(CASE WHEN win=1 AND result_type='REG' THEN 3
+                                  WHEN win=1 AND result_type IN ('OT','SO') THEN 2
+                                  ELSE 0 END) + SUM(otl) + SUM(sol), 0)    AS pts,
                 SUM(CASE WHEN venue='home' AND win=1 THEN 1 ELSE 0 END)    AS home_wins,
                 SUM(CASE WHEN venue='home'           THEN 1 ELSE 0 END)    AS home_gp
-            FROM results r
-            JOIN teams t ON t.team_id = r.team_id AND t.season_id = :sid
+            FROM teams t
+            LEFT JOIN results r ON r.team_id = t.team_id
+            WHERE t.team_id IN (SELECT home_team_id FROM games WHERE season_id = :sid
+                                UNION SELECT away_team_id FROM games WHERE season_id = :sid)
             GROUP BY t.team_id, t.team_code
         """), {"sid": SEASON_ID}).fetchall()
 
@@ -2035,7 +2044,7 @@ def get_elimination_slide_data(team_code: str, elimination_date: str,
     Args:
         team_code:        e.g. "SEA"
         elimination_date: human-readable string, e.g. "April 14, 2026"
-        season_id:        default 8 (Season 8)
+        season_id:        default SEASON_ID (11 = 2026-27)
 
     Returns dict with:
         team_code, team_name, team_logo, elimination_date
@@ -2043,7 +2052,7 @@ def get_elimination_slide_data(team_code: str, elimination_date: str,
     session = Session()
     try:
         row = session.execute(text(
-            "SELECT team_id, team_name FROM teams WHERE team_code = :code AND season_id = :sid LIMIT 1"
+            "SELECT team_id, team_name FROM teams WHERE team_code = :code LIMIT 1"
         ), {"code": team_code.upper(), "sid": season_id}).fetchone()
         if not row:
             raise ValueError(f"Team '{team_code}' not found for season {season_id}")
@@ -2075,7 +2084,7 @@ def get_gold_plan_slide_data(
             gold_pts        int   points earned in games played after elimination
         updated_through:  human-readable string, e.g. "April 15, 2026"
         total_non_playoff: total number of teams that will NOT make playoffs (default 4)
-        season_id:        default 8
+        season_id:        default SEASON_ID
 
     Returns dict suitable for render_gold_plan_slide().
     """
@@ -2086,7 +2095,7 @@ def get_gold_plan_slide_data(
         for t in eliminated_teams:
             code = t["team_code"].upper()
             row  = session.execute(text(
-                "SELECT team_name FROM teams WHERE team_code = :code AND season_id = :sid LIMIT 1"
+                "SELECT team_name FROM teams WHERE team_code = :code LIMIT 1"
             ), {"code": code, "sid": season_id}).fetchone()
             enriched.append({
                 "team_code":       code,
@@ -2180,7 +2189,7 @@ def get_auto_gold_plan_data(season_id: int = SEASON_ID) -> dict:
     session = Session()
     try:
         team_rows = session.execute(text(
-            "SELECT team_id, team_code, team_name FROM teams WHERE season_id = :sid"
+            "SELECT team_id, team_code, team_name FROM teams WHERE team_id IN (SELECT home_team_id FROM games WHERE season_id = :sid UNION SELECT away_team_id FROM games WHERE season_id = :sid)"
         ), {"sid": season_id}).fetchall()
         team_info = {r.team_id: {"team_code": r.team_code, "team_name": r.team_name}
                      for r in team_rows}
@@ -2249,6 +2258,10 @@ TEAM_COLORS = {
     "TOR": "#00205b",
     "SEA": "#005c5c",
     "VAN": "#00843d",
+    "DET": "#d7263d",   # Detroit Clutch red
+    "HAM": "#7a2232",   # Hamilton Havoc maroon
+    "VGS": "#6e7f3a",   # Vegas Vanguards olive/gold
+    "SJ":  "#2e74b5",   # San Jose Sea Lions blue
 }
 
 
@@ -2258,13 +2271,13 @@ def _hex_to_rgba(hex_color: str, alpha: float = 0.3) -> str:
     return f"rgba({r},{g},{b},{alpha})"
 
 
-def get_all_season_teams(season_id: int = 8) -> list[dict]:
+def get_all_season_teams(season_id: int = SEASON_ID) -> list[dict]:
     """Returns all teams in the season as {team_id, team_code, team_name, logo}."""
     session = Session()
     try:
         rows = session.execute(text("""
             SELECT team_id, team_name, team_code FROM teams
-            WHERE season_id = :sid ORDER BY team_code
+            WHERE team_id IN (SELECT home_team_id FROM games WHERE season_id = :sid UNION SELECT away_team_id FROM games WHERE season_id = :sid) ORDER BY team_code
         """), {"sid": season_id}).fetchall()
         return [{"team_id": r.team_id, "team_code": r.team_code,
                  "team_name": r.team_name, "logo": _logo_uri(r.team_code)}
@@ -2281,7 +2294,7 @@ def get_season_recap_data(team_code: str, season_id: int = 8) -> dict:
     try:
         team = session.execute(text("""
             SELECT team_id, team_name, team_code FROM teams
-            WHERE team_code = :code AND season_id = :sid LIMIT 1
+            WHERE team_code = :code LIMIT 1
         """), {"code": team_code, "sid": season_id}).fetchone()
 
         if not team:

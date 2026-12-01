@@ -22,7 +22,7 @@ from __future__ import annotations
 from sqlalchemy import text
 from pwhl_btn.db.db_config import get_engine
 
-SEASON_ID   = 8
+SEASON_ID   = 11   # HockeyTech id: 2026-27 regular season
 MIN_MINUTES = 600   # ~10 full games to qualify for season leaderboard
 
 
@@ -74,7 +74,7 @@ def get_season_gsaa(season_id: int = SEASON_ID) -> list[dict]:
                          THEN 1 ELSE 0 END)               AS shutouts
             FROM goalie_game_stats s
             JOIN players p ON p.player_id = s.player_id
-            JOIN teams   t ON t.team_id   = s.team_id AND t.season_id = :sid
+            JOIN teams   t ON t.team_id   = s.team_id
             JOIN games   g ON g.game_id   = s.game_id
             WHERE g.season_id   = :sid
               AND g.game_status = 'final'
@@ -127,7 +127,6 @@ def get_goalie_game_log(player_id: int, season_id: int = SEASON_ID) -> list[dict
                                     WHEN s.team_id = g.home_team_id
                                     THEN g.away_team_id
                                     ELSE g.home_team_id END
-                             AND opp.season_id = g.season_id
             WHERE g.season_id     = :sid
               AND g.game_status   = 'final'
               AND s.player_id     = :pid
@@ -235,7 +234,7 @@ def get_standings_at_date(target_date, season_id: int = SEASON_ID) -> list[dict]
                    SUM(tr.otl)    AS otl,
                    SUM(tr.pts)    AS points
             FROM team_results tr
-            JOIN teams t ON t.team_id = tr.team_id AND t.season_id = :sid
+            JOIN teams t ON t.team_id = tr.team_id
             GROUP BY t.team_code
             ORDER BY points DESC, wins DESC
         """), {"sid": season_id, "dt": target_date}).mappings().all()
@@ -272,7 +271,7 @@ def get_high_leverage_wins(player_id: int, season_id: int = SEASON_ID) -> list[d
         row = conn.execute(text("""
             SELECT t.team_code
             FROM goalie_game_stats s
-            JOIN teams t ON t.team_id = s.team_id AND t.season_id = :sid
+            JOIN teams t ON t.team_id = s.team_id
             WHERE s.player_id = :pid
             LIMIT 1
         """), {"sid": season_id, "pid": player_id}).fetchone()

@@ -30,7 +30,7 @@ OUTPUT_DIR = SCRIPT_DIR / "output"
 OUTPUT_DIR.mkdir(exist_ok=True)
 
 # ── API config ────────────────────────────────────────────────────────────────
-SEASON_ID   = 8
+SEASON_ID   = 11   # HockeyTech id: 2026-27 regular season
 
 
 # ── API helpers ───────────────────────────────────────────────────────────────

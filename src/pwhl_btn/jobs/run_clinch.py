@@ -19,7 +19,7 @@ from pwhl_btn.db.db_queries import get_clinch_data, get_clinch_slide_data
 from pwhl_btn.render.clinch_render import render_clinch_slide
 
 OUTPUT_DIR = Path(__file__).resolve().parents[3] / "render" / "output"
-SEASON_ID  = 8
+SEASON_ID  = 11   # HockeyTech id: 2026-27 regular season
 
 
 def run(team_id: int | None = None, dry_run: bool = False) -> list[Path]:

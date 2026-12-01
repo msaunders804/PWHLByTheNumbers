@@ -37,7 +37,7 @@ TEMPLATE_DIR = BASE_DIR / "templates"
 OUTPUT_DIR   = BASE_DIR.parent.parent.parent / "output"
 OUTPUT_DIR.mkdir(exist_ok=True)
 
-SEASON_ID = 8
+SEASON_ID = 11   # HockeyTech id: 2026-27 regular season
 
 
 # ── Sample data ────────────────────────────────────────────────────────────────

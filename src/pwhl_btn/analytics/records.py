@@ -29,7 +29,7 @@ from typing import Callable
 
 from sqlalchemy import text
 
-SEASON_ID = 8
+SEASON_ID = 11   # HockeyTech id: 2026-27 regular season
 
 
 def _load_dotenv():
@@ -510,8 +510,8 @@ def get_top_attendance(top: int = 3) -> list[dict]:
                 g.venue,
                 g.attendance
             FROM games g
-            JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = g.season_id
-            JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = g.season_id
+            JOIN teams ht ON ht.team_id = g.home_team_id
+            JOIN teams at ON at.team_id = g.away_team_id
             WHERE g.season_id   = :sid
               AND g.game_status = 'Final'
               AND g.attendance IS NOT NULL

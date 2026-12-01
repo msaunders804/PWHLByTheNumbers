@@ -23,7 +23,7 @@ import statistics
 from sqlalchemy import text
 from pwhl_btn.db.db_config import get_engine
 
-SEASON_ID    = 8
+SEASON_ID    = 11   # HockeyTech id: 2026-27 regular season
 MIN_GP       = 10
 EXCLUDE_TEAM = "MIN"
 
@@ -47,7 +47,7 @@ def _fetch_skater_stats(conn, season_id: int) -> list[dict]:
             SUM(pgs.plus_minus)                     AS plus_minus_total
         FROM player_game_stats pgs
         JOIN players p ON p.player_id = pgs.player_id
-        JOIN teams   t ON t.team_id   = pgs.team_id AND t.season_id = :sid
+        JOIN teams   t ON t.team_id   = pgs.team_id
         JOIN games   g ON g.game_id   = pgs.game_id
         WHERE g.season_id   = :sid
           AND g.game_status = 'final'
@@ -80,7 +80,7 @@ def _fetch_standings(conn, season_id: int) -> dict[str, int]:
         )
         SELECT t.team_code, SUM(p.pts) AS total_pts
         FROM pts p
-        JOIN teams t ON t.team_id = p.team_id AND t.season_id = :sid
+        JOIN teams t ON t.team_id = p.team_id
         GROUP BY t.team_code
         ORDER BY total_pts DESC
     """), {"sid": season_id}).fetchall()

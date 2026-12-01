@@ -162,7 +162,7 @@ def _build_close_data(leaderboard: list[dict]) -> dict:
             FROM teams t
             LEFT JOIN games g ON (g.home_team_id = t.team_id OR g.away_team_id = t.team_id)
                               AND g.season_id = :sid AND g.game_status = 'final'
-            WHERE t.season_id = :sid
+            WHERE t.team_id IN (SELECT home_team_id FROM games WHERE season_id = :sid UNION SELECT away_team_id FROM games WHERE season_id = :sid)
             GROUP BY t.team_id, t.team_code, t.team_name
             ORDER BY pts DESC, wins DESC
         """), {"sid": SEASON_ID}).fetchall()

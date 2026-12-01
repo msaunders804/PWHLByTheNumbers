@@ -54,8 +54,8 @@ def _load_s9_games() -> list[dict]:
             SELECT ht.team_code AS home_code, at.team_code AS away_code,
                    g.home_score, g.away_score, g.result_type, g.date
             FROM games g
-            JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-            JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+            JOIN teams ht ON ht.team_id = g.home_team_id
+            JOIN teams at ON at.team_id = g.away_team_id
             WHERE g.season_id = :sid AND g.game_status = 'final'
             ORDER BY g.date ASC
         """), {"sid": SEASON_9}).fetchall()

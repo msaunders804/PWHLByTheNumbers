@@ -61,7 +61,7 @@ def migrate(session):
 def get_team_ids(session) -> list[int]:
     """Get all team IDs for the current season from the DB."""
     rows = session.execute(text("""
-        SELECT DISTINCT team_id FROM teams WHERE season_id = :sid
+        SELECT DISTINCT team_id FROM teams WHERE team_id IN (SELECT home_team_id FROM games WHERE season_id = :sid UNION SELECT away_team_id FROM games WHERE season_id = :sid)
     """), {"sid": SEASON_ID}).fetchall()
     return [r.team_id for r in rows]
 

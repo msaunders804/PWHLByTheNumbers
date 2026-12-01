@@ -61,12 +61,11 @@ def get_game_highlight_data(player_id: int, game_date: date, season_id: int = SE
             FROM goalie_game_stats s
             JOIN games   g   ON g.game_id   = s.game_id
             JOIN players p   ON p.player_id = s.player_id
-            JOIN teams   t   ON t.team_id   = s.team_id AND t.season_id = g.season_id
+            JOIN teams   t   ON t.team_id   = s.team_id
             JOIN teams   opp ON opp.team_id = CASE
                                     WHEN s.team_id = g.home_team_id
                                     THEN g.away_team_id
                                     ELSE g.home_team_id END
-                             AND opp.season_id = g.season_id
             WHERE s.player_id   = :pid
               AND g.season_id   = :sid
               AND g.game_status = 'final'

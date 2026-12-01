@@ -20,7 +20,7 @@ from pwhl_btn.render.prediction_render import (
     render_pred_methodology,
 )
 
-SEASON_ID        = 8
+SEASON_ID        = 8   # 2025-26 regular season (historical analysis)
 BEST_OF_5        = ["A", "A", "B", "B", "A"]
 PRIOR_STRENGTH   = 10.0
 N_SIMS           = 50_000
@@ -62,8 +62,8 @@ def _load_all_games():
             SELECT ht.team_code AS home_code, at.team_code AS away_code,
                    g.home_score, g.away_score, g.result_type, g.date
             FROM games g
-            JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-            JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+            JOIN teams ht ON ht.team_id = g.home_team_id
+            JOIN teams at ON at.team_id = g.away_team_id
             WHERE g.season_id = :sid AND g.game_status = 'final'
             ORDER BY g.date ASC
         """), {"sid": SEASON_ID}).fetchall()
@@ -76,8 +76,8 @@ def _load_h2h(ta, tb):
             SELECT ht.team_code AS home_code, at.team_code AS away_code,
                    g.home_score, g.away_score, g.result_type
             FROM games g
-            JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-            JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+            JOIN teams ht ON ht.team_id = g.home_team_id
+            JOIN teams at ON at.team_id = g.away_team_id
             WHERE g.season_id = :sid AND g.game_status = 'final'
               AND ((ht.team_code=:ta AND at.team_code=:tb)
                 OR (ht.team_code=:tb AND at.team_code=:ta))

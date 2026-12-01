@@ -24,7 +24,7 @@ from pwhl_btn.db.db_queries import (
 )
 from pwhl_btn.render.season_recap_render import render_all_slides
 
-SEASON_ID  = 8
+SEASON_ID  = 11   # HockeyTech id: 2026-27 regular season
 OUTPUT_DIR = Path(__file__).resolve().parents[3] / "src" / "pwhl_btn" / "render" / "output"
 
 ALL_TEAM_CODES = list(TEAM_CODE_MAP.keys())

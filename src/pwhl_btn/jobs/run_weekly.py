@@ -36,6 +36,10 @@ TEAM_LOGOS = {
     "SEA": "assets/logos/SEA_50x50.png",
     "TOR": "assets/logos/TOR_50x50.png",
     "VAN": "assets/logos/VAN_50x50.png",
+    "DET": "assets/logos/DET_50x50.png",
+    "HAM": "assets/logos/HAM_50x50.png",
+    "VGS": "assets/logos/VGS_50x50.png",
+    "SJ":  "assets/logos/SJ_50x50.png",
 }
 
 
@@ -56,6 +60,10 @@ TEAM_FULL_NAMES = {
     "SEA": "Seattle",
     "TOR": "Toronto",
     "VAN": "Vancouver",
+    "DET": "Detroit",
+    "HAM": "Hamilton",
+    "VGS": "Vegas",
+    "SJ":  "San Jose",
 }
 
 

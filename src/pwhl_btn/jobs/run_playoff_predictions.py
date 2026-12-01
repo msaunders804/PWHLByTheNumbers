@@ -31,7 +31,7 @@ from pwhl_btn.db.db_config import get_engine
 from pwhl_btn.analytics.poisson_model import DixonColesModel
 from pwhl_btn.analytics.bayes_update import BayesianMatchupPredictor
 
-SEASON_ID = 8
+SEASON_ID = 8   # 2025-26 regular season (historical analysis)
 
 # PWHL best-of-5: 2-2-1 format.  'A' = higher seed home, 'B' = lower seed home.
 BEST_OF_5_SCHEDULE = ["A", "A", "B", "B", "A"]
@@ -51,8 +51,8 @@ def load_season_games() -> list[dict]:
             SELECT ht.team_code AS home_code, at.team_code AS away_code,
                    g.home_score, g.away_score, g.result_type, g.date
             FROM games g
-            JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-            JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+            JOIN teams ht ON ht.team_id = g.home_team_id
+            JOIN teams at ON at.team_id = g.away_team_id
             WHERE g.season_id = :sid AND g.game_status = 'final'
             ORDER BY g.date ASC
         """), {"sid": SEASON_ID}).fetchall()
@@ -65,8 +65,8 @@ def load_h2h_games(team_a: str, team_b: str) -> list[dict]:
             SELECT ht.team_code AS home_code, at.team_code AS away_code,
                    g.home_score, g.away_score, g.result_type, g.date
             FROM games g
-            JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-            JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+            JOIN teams ht ON ht.team_id = g.home_team_id
+            JOIN teams at ON at.team_id = g.away_team_id
             WHERE g.season_id = :sid AND g.game_status = 'final'
               AND ((ht.team_code = :ta AND at.team_code = :tb)
                 OR (ht.team_code = :tb AND at.team_code = :ta))

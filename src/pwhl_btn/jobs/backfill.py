@@ -1,8 +1,8 @@
 """
-backfill.py — Fetch all Season 8 games from the PWHL API and load into MySQL.
+backfill.py — Fetch all 2026-27 (season_id 11) games from the PWHL API and load into MySQL.
 
 Usage:
-    python backfill.py                  # full season 8 backfill
+    python backfill.py                  # full season backfill (SEASON_ID)
     python backfill.py --game 210       # single game test
     python backfill.py --limit 5        # first 5 games only
     python backfill.py --resume         # skip games already in DB
@@ -17,7 +17,7 @@ from pwhl_btn.db.models import Base, Game, Team, Player, PlayerGameStats, Goalie
 from pwhl_btn.db.db_config import get_db_url, get_engine
 from pwhl_btn.ingest.hockeytech import API_BASE, with_auth
 
-SEASON_ID   = 9
+SEASON_ID   = 11   # HockeyTech id: 2026-27 regular season
 RATE_LIMIT  = 0.5
 
 engine  = get_engine(pool_pre_ping=True)

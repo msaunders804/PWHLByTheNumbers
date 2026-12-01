@@ -20,7 +20,7 @@ from pwhl_btn.render.playoff_matchup_render import (
     render_mm_stats, render_historical,
 )
 
-SEASON_ID  = 8
+SEASON_ID  = 8   # 2025-26 regular season (historical analysis)
 OUTPUT_DIR = Path(__file__).resolve().parents[3] / "src" / "pwhl_btn" / "render" / "output"
 
 engine = get_engine()
@@ -35,8 +35,8 @@ def _h2h_games(session, team_a: str, team_b: str) -> list[dict]:
                g.home_score_p1, g.home_score_p2, g.home_score_p3,
                g.away_score_p1, g.away_score_p2, g.away_score_p3
         FROM games g
-        JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-        JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+        JOIN teams ht ON ht.team_id = g.home_team_id
+        JOIN teams at ON at.team_id = g.away_team_id
         WHERE g.season_id = :sid AND g.game_status = 'final'
           AND ((ht.team_code = :ta AND at.team_code = :tb)
             OR (ht.team_code = :tb AND at.team_code = :ta))
@@ -54,9 +54,9 @@ def _h2h_skaters(session, team_a: str, team_b: str) -> list[dict]:
         FROM player_game_stats pgs
         JOIN games gm ON gm.game_id = pgs.game_id
         JOIN players p  ON p.player_id = pgs.player_id
-        JOIN teams t    ON t.team_id = pgs.team_id AND t.season_id = :sid
-        JOIN teams ht   ON ht.team_id = gm.home_team_id AND ht.season_id = :sid
-        JOIN teams at   ON at.team_id = gm.away_team_id AND at.season_id = :sid
+        JOIN teams t    ON t.team_id = pgs.team_id
+        JOIN teams ht   ON ht.team_id = gm.home_team_id
+        JOIN teams at   ON at.team_id = gm.away_team_id
         WHERE gm.season_id = :sid AND gm.game_status = 'final'
           AND t.team_code IN (:ta, :tb)
           AND ((ht.team_code = :ta AND at.team_code = :tb)
@@ -76,9 +76,9 @@ def _goalie_vs(session, goalie_last: str, goalie_team: str, opp: str) -> dict:
         FROM goalie_game_stats ggs
         JOIN games gm ON gm.game_id = ggs.game_id
         JOIN players p  ON p.player_id = ggs.player_id
-        JOIN teams t    ON t.team_id = ggs.team_id AND t.season_id = :sid
-        JOIN teams ht   ON ht.team_id = gm.home_team_id AND ht.season_id = :sid
-        JOIN teams at   ON at.team_id = gm.away_team_id AND at.season_id = :sid
+        JOIN teams t    ON t.team_id = ggs.team_id
+        JOIN teams ht   ON ht.team_id = gm.home_team_id
+        JOIN teams at   ON at.team_id = gm.away_team_id
         WHERE gm.season_id = :sid AND gm.game_status = 'final'
           AND t.team_code = :gteam
           AND LOWER(p.last_name) LIKE :lname
@@ -98,7 +98,7 @@ def _goalie_season(session, goalie_last: str, goalie_team: str) -> dict:
         FROM goalie_game_stats ggs
         JOIN games gm ON gm.game_id = ggs.game_id
         JOIN players p  ON p.player_id = ggs.player_id
-        JOIN teams t    ON t.team_id = ggs.team_id AND t.season_id = :sid
+        JOIN teams t    ON t.team_id = ggs.team_id
         WHERE gm.season_id = :sid AND gm.game_status = 'final'
           AND t.team_code = :gteam
           AND LOWER(p.last_name) LIKE :lname

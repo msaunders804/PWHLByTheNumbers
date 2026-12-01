@@ -33,6 +33,10 @@ TEAM_LOGOS = {
     "SEA": "assets/logos/SEA_50x50.png",
     "TOR": "assets/logos/TOR_50x50.png",
     "VAN": "assets/logos/VAN_50x50.png",
+    "DET": "assets/logos/DET_50x50.png",
+    "HAM": "assets/logos/HAM_50x50.png",
+    "VGS": "assets/logos/VGS_50x50.png",
+    "SJ":  "assets/logos/SJ_50x50.png",
 }
 
 def _pwhl_logo_uri():
@@ -64,6 +68,8 @@ TEAM_FULL_NAMES = {
     "BOS": "Boston",   "MIN": "Minnesota", "MTL": "Montreal",
     "NYR": "New York", "OTT": "Ottawa",    "SEA": "Seattle",
     "TOR": "Toronto",  "VAN": "Vancouver",
+    "DET": "Detroit",  "HAM": "Hamilton",  "VGS": "Vegas",
+    "SJ":  "San Jose",
 }
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

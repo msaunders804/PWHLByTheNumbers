@@ -1,5 +1,5 @@
 """
-backfill_schedule.py — Load the full Season 8 schedule into the games table,
+backfill_schedule.py — Load the full current-season (SEASON_ID) schedule into the games table,
 including unplayed games as game_status='scheduled'.
 
 Run ONCE to seed the schedule. After this, update.py will upsert final results
@@ -38,8 +38,8 @@ def get_existing_game_ids(session) -> set[int]:
 def get_team_id_map(session) -> dict[str, int]:
     """Map team_id strings from the API to confirmed DB team_ids."""
     rows = session.execute(text(
-        "SELECT team_id FROM teams WHERE season_id = :sid"
-    ), {"sid": SEASON_ID}).fetchall()
+        "SELECT team_id FROM teams"
+    )).fetchall()
     return {str(r.team_id): r.team_id for r in rows}
 
 

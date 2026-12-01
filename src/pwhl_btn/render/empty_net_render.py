@@ -31,6 +31,10 @@ TEAM_COLORS = {
     "TOR": "#00205b",   # Toronto Sceptres navy
     "SEA": "#005c5c",   # Seattle
     "VAN": "#00843d",   # Vancouver
+    "DET": "#d7263d",   # Detroit Clutch red
+    "HAM": "#7a2232",   # Hamilton Havoc maroon
+    "VGS": "#6e7f3a",   # Vegas Vanguards olive/gold
+    "SJ":  "#2e74b5",   # San Jose Sea Lions blue
 }
 _DEFAULT_COLOR = "#8c52ff"
 

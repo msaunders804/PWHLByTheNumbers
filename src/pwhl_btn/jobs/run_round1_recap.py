@@ -41,8 +41,8 @@ def _h2h_games_last_n(session, team_a: str, team_b: str, last_n: int) -> list[di
                g.home_score_p1, g.home_score_p2, g.home_score_p3,
                g.away_score_p1, g.away_score_p2, g.away_score_p3
         FROM games g
-        JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-        JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+        JOIN teams ht ON ht.team_id = g.home_team_id
+        JOIN teams at ON at.team_id = g.away_team_id
         WHERE g.season_id = :sid AND g.game_status = 'final'
           AND ((ht.team_code = :ta AND at.team_code = :tb)
             OR (ht.team_code = :tb AND at.team_code = :ta))
@@ -66,7 +66,7 @@ def _games_skaters(session, game_ids: list[int]) -> list[dict]:
                SUM(pgs.shots)                         AS sog
         FROM player_game_stats pgs
         JOIN players p ON p.player_id = pgs.player_id
-        JOIN teams   t ON t.team_id   = pgs.team_id AND t.season_id = :sid
+        JOIN teams   t ON t.team_id   = pgs.team_id
         WHERE pgs.game_id IN ({ids})
         GROUP BY p.player_id, p.first_name, p.last_name, t.team_code
         ORDER BY pts DESC, g DESC, a DESC
@@ -89,7 +89,7 @@ def _games_goalies(session, game_ids: list[int]) -> list[dict]:
                SUM(CASE WHEN ggs.decision = 'W' THEN 1 ELSE 0 END)                 AS wins
         FROM goalie_game_stats ggs
         JOIN players p ON p.player_id = ggs.player_id
-        JOIN teams   t ON t.team_id   = ggs.team_id AND t.season_id = :sid
+        JOIN teams   t ON t.team_id   = ggs.team_id
         WHERE ggs.game_id IN ({ids})
         GROUP BY p.player_id, p.first_name, p.last_name, t.team_code
         ORDER BY sv_pct DESC

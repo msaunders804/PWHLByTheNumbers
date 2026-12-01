@@ -74,7 +74,7 @@ players
   avg_toi_seconds INT        -- season-average time on ice in seconds
 
 ## Rules
-1. Default to season_id = 8 unless the user specifies otherwise.
+1. Default to season_id = 11 (the 2026-27 regular season) unless the user specifies otherwise.
 2. Points system: regulation win = 3 pts, OT/SO win = 2 pts, OT/SO loss = 1 pt,
    regulation loss = 0 pts.
 3. For team queries involving win/loss records or matchups, always account for

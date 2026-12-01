@@ -109,8 +109,11 @@ fix_*.py
 oauth_credentials.json
 oauth_tokens.json
 output/
+archive/
 pwhl/lib/
 __pycache__/
 *.pyc
 *.pyo
 *.claude
+# Video clips downloaded for social posts
+clips/

@@ -21,8 +21,8 @@ def _games(session) -> list[dict]:
                ht.team_code AS home_code, ht.team_name AS home_name,
                at.team_code AS away_code, at.team_name AS away_name
         FROM games g
-        JOIN teams ht ON ht.team_id = g.home_team_id AND ht.season_id = :sid
-        JOIN teams at ON at.team_id = g.away_team_id AND at.season_id = :sid
+        JOIN teams ht ON ht.team_id = g.home_team_id
+        JOIN teams at ON at.team_id = g.away_team_id
         WHERE g.season_id = :sid AND g.game_status = 'final'
         ORDER BY g.date ASC, g.game_id ASC
     """), {"sid": SEASON_ID}).fetchall()
@@ -35,7 +35,7 @@ def _scorers(session, game_id: int) -> list[dict]:
                pgs.goals, pgs.assists, pgs.pim
         FROM player_game_stats pgs
         JOIN players p ON p.player_id = pgs.player_id
-        JOIN teams   t ON t.team_id   = pgs.team_id AND t.season_id = :sid
+        JOIN teams   t ON t.team_id   = pgs.team_id
         WHERE pgs.game_id = :gid
           AND (pgs.goals > 0 OR pgs.assists > 0 OR pgs.pim > 0)
         ORDER BY t.team_code, pgs.goals DESC, pgs.assists DESC
@@ -47,7 +47,7 @@ def _team_pim(session, game_id: int) -> dict[str, int]:
     rows = session.execute(text("""
         SELECT t.team_code, SUM(pgs.pim) AS total_pim
         FROM player_game_stats pgs
-        JOIN teams t ON t.team_id = pgs.team_id AND t.season_id = :sid
+        JOIN teams t ON t.team_id = pgs.team_id
         WHERE pgs.game_id = :gid
         GROUP BY t.team_code
     """), {"sid": SEASON_ID, "gid": game_id}).fetchall()

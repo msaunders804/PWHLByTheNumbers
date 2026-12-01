@@ -13,7 +13,7 @@ Usage:
 from sqlalchemy import text
 from pwhl_btn.db.db_config import get_engine
 
-SEASON_ID = 8
+SEASON_ID = 11   # HockeyTech id: 2026-27 regular season
 
 
 def get_clutch_stats(season_id: int = SEASON_ID) -> list[dict]:
@@ -98,7 +98,7 @@ def get_clutch_stats(season_id: int = SEASON_ID) -> list[dict]:
                 SUM(CASE WHEN tg.result_type = 'SO' AND tg.won = 1 THEN 1 ELSE 0 END) AS so_w
 
             FROM team_games_enriched tg
-            JOIN teams t ON t.team_id = tg.team_id AND t.season_id = :sid
+            JOIN teams t ON t.team_id = tg.team_id
             GROUP BY t.team_code, t.team_name
             ORDER BY p3_diff DESC
         """), {"sid": season_id}).mappings().all()

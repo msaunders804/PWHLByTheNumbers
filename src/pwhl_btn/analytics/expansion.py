@@ -26,7 +26,7 @@ from pathlib import Path
 from sqlalchemy import text
 from pwhl_btn.db.db_config import get_engine
 
-SEASON_ID       = 8
+SEASON_ID       = 8   # 2025-26 regular season (historical analysis)
 DATA_FILE       = Path(__file__).resolve().parents[3] / "data" / "expansion_cities.json"
 NHL_MARKET_FILE = Path(__file__).resolve().parents[3] / "data" / "nhl" / "market_strength.json"
 
