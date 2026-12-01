@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap');
+
+  /* ── Undertow brand tokens (source: undertowsports.com /static/tokens.css) ── */
+  :root{
+    --bg:#0a1628; --surface:#132540; --text:#eaf3fc; --text-muted:#9db4cc;
+    --primary:#2f9bff; --accent:#ff7a59; --gold:#ffd166;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:1080px; height:1920px; background:var(--bg); color:var(--text);
+         font-family:'Inter',system-ui,sans-serif; overflow:hidden; position:relative; }
+
+  /* ── Sunset sky ── */
+  .sky{
+    position:absolute; inset:0; z-index:0;
+    background:linear-gradient(180deg,
+      #0a1628 0%,
+      #11203a 20%,
+      #2a2a55 38%,
+      #5b3a6d 50%,
+      #9a4c6e 59%,
+      #d8615f 66%,
+      #ff7a59 72%,
+      #ffab5e 76%,
+      #ffd166 79.5%,
+      #ffe2a0 81%);
+  }
+  /* faint star/scanline texture up top */
+  .sky-haze{ position:absolute; inset:0 0 25% 0; z-index:0;
+    background:radial-gradient(1200px 600px at 50% -10%, rgba(47,155,255,0.18), transparent 70%); }
+
+  /* ── Sun ── */
+  .sun-glow{ position:absolute; left:50%; top:81%; transform:translate(-50%,-50%);
+    width:1100px; height:1100px; z-index:1; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,209,102,0.55) 0%, rgba(255,122,89,0.28) 32%, transparent 62%); }
+  .sun{ position:absolute; left:50%; top:81%; transform:translate(-50%,-50%);
+    width:360px; height:360px; z-index:1; border-radius:50%;
+    background:radial-gradient(circle at 50% 42%, #fff4d6 0%, #ffd166 42%, #ff9a5c 78%, #ff7a59 100%);
+    box-shadow:0 0 120px 20px rgba(255,160,90,0.45); }
+
+  /* ── Ocean + undertow waves ── */
+  .ocean{ position:absolute; left:0; right:0; bottom:0; height:420px; z-index:2;
+    background:linear-gradient(180deg, #e8664f 0%, #8a3a53 34%, #16233f 72%, #0a1628 100%); }
+  .waves{ position:absolute; left:0; right:0; bottom:0; width:1080px; z-index:3; display:block; }
+
+  /* ── Top accent bar (wave-gradient) ── */
+  .top-bar{ position:absolute; top:0; left:0; right:0; height:8px; z-index:9;
+    background:linear-gradient(90deg,#2f9bff,#ff7a59,#ffd166); }
+
+  /* ── Content ── */
+  /* Content block centred in the frame; the bottom padding lifts the optical
+     centre slightly so the block clears the sun and waves. */
+  .wrap{ position:relative; z-index:6; width:1080px; height:1920px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:0 90px 260px; }
+
+  /* brand mark (undertow wave badge, from favicon) */
+  .mark{ width:132px; height:132px; border-radius:30px; background:#0a1628;
+    box-shadow:0 18px 50px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.06);
+    display:flex; align-items:center; justify-content:center; margin-bottom:40px; }
+  .mark svg{ width:132px; height:132px; display:block; }
+
+  .kicker{ font-family:'Sora',sans-serif; font-weight:600; font-size:28px; letter-spacing:12px;
+    text-transform:uppercase; color:var(--gold); margin-bottom:22px;
+    text-shadow:0 2px 20px rgba(0,0,0,0.4); }
+
+  .wordmark{ font-family:'Sora',sans-serif; font-weight:800; font-size:122px; line-height:0.92;
+    letter-spacing:1px; color:#ffffff; text-align:center; white-space:nowrap;
+    text-shadow:0 6px 40px rgba(0,0,0,0.45), 0 0 90px rgba(255,122,89,0.35); }
+
+  .tagline{ font-family:'Inter',sans-serif; font-weight:500; font-size:40px; line-height:1.4;
+    color:rgba(255,255,255,0.88); text-align:center; max-width:760px; margin-top:34px;
+    text-shadow:0 2px 18px rgba(0,0,0,0.45); }
+  .tagline em{ font-style:normal; font-weight:700; color:var(--gold); }
+
+  /* CTA */
+  .cta-lead{ margin-top:70px; font-family:'Sora',sans-serif; font-weight:600; font-size:30px;
+    letter-spacing:8px; text-transform:uppercase; color:rgba(255,255,255,0.78);
+    text-shadow:0 2px 16px rgba(0,0,0,0.5); }
+  .cta{ margin-top:22px; display:flex; align-items:center; gap:22px;
+    background:#0a1628; border:2px solid rgba(255,122,89,0.9); border-radius:100px;
+    padding:30px 58px; box-shadow:0 20px 60px rgba(10,22,40,0.55), 0 0 0 6px rgba(255,122,89,0.12); }
+  .cta .dot{ width:16px; height:16px; border-radius:50%;
+    background:linear-gradient(180deg,#ffd166,#ff7a59); box-shadow:0 0 18px rgba(255,160,90,0.8); }
+  .cta .url{ font-family:'Sora',sans-serif; font-weight:700; font-size:52px; letter-spacing:1px;
+    color:#ffffff; }
+  .cta .arrow{ font-size:48px; color:var(--accent); font-weight:700; line-height:1; }
+
+  .footnote{ position:absolute; left:50%; bottom:58px; transform:translateX(-50%); z-index:7;
+    font-family:'Sora',sans-serif; font-weight:600; font-size:22px; letter-spacing:6px;
+    text-transform:uppercase; color:rgba(234,243,252,0.85); white-space:nowrap;
+    text-shadow:0 2px 14px rgba(0,0,0,0.6); }
+</style>
+</head>
+<body>
+  <div class="sky"></div>
+  <div class="sky-haze"></div>
+  <div class="sun-glow"></div>
+  <div class="sun"></div>
+  <div class="ocean"></div>
+
+  <!-- Undertow layered waves (foreground) -->
+  <svg class="waves" viewBox="0 0 1080 460" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,150 C150,90 310,210 470,150 S800,70 1080,140 L1080,460 L0,460 Z" fill="#ff7a59" opacity="0.92"/>
+    <path d="M0,230 C170,160 330,280 520,220 S860,150 1080,220 L1080,460 L0,460 Z" fill="#2f9bff" opacity="0.95"/>
+    <path d="M0,320 C160,260 360,370 560,310 S880,250 1080,320 L1080,460 L0,460 Z" fill="#0a1628"/>
+  </svg>
+
+  <div class="top-bar"></div>
+
+  <div class="wrap">
+    <div class="mark">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 38 C12 26 22 50 32 38 S48 26 62 36 L62 58 L2 58 Z" fill="#ff7a59" opacity="0.9"/>
+        <path d="M6 36 C16 26 26 46 36 36 S52 26 58 34 L58 58 L6 58 Z" fill="#2f9bff"/>
+      </svg>
+    </div>
+
+    {% if kicker %}<div class="kicker">{{ kicker }}</div>{% endif %}
+    <div class="wordmark">{{ wordmark }}</div>
+    <div class="tagline">{{ tagline_html | safe }}</div>
+
+    <div class="cta-lead">{{ cta_lead }}</div>
+    <div class="cta">
+      <span class="dot"></span>
+      <span class="url">{{ url }}</span>
+      <span class="arrow">&#8599;</span>
+    </div>
+  </div>
+
+  {% if footnote %}<div class="footnote">{{ footnote }}</div>{% endif %}
+</body>
+</html>

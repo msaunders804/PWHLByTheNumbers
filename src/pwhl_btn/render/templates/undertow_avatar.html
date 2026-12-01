@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap');
+
+  /* Undertow brand tokens — kept in sync with undertow_outro.html */
+  :root{ --bg:#0a1628; --primary:#2f9bff; --accent:#ff7a59; --gold:#ffd166; }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:1080px; height:1080px; background:var(--bg); overflow:hidden; position:relative;
+         font-family:'Sora',system-ui,sans-serif; }
+
+  /* Sunset sky, compressed from the outro so the horizon sits just below centre */
+  .sky{ position:absolute; inset:0;
+    background:linear-gradient(180deg,
+      #0a1628 0%, #1a2348 18%, #3a2f63 32%, #6b3d6e 44%,
+      #b2526a 54%, #ff7a59 63%, #ffab5e 68%, #ffd166 72%, #ffe2a0 74%); }
+
+  .sun-glow{ position:absolute; left:50%; top:72%; transform:translate(-50%,-50%);
+    width:1000px; height:1000px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,209,102,0.6) 0%, rgba(255,122,89,0.3) 30%, transparent 60%); }
+  .sun{ position:absolute; left:50%; top:72%; transform:translate(-50%,-50%);
+    width:440px; height:440px; border-radius:50%;
+    background:radial-gradient(circle at 50% 40%, #fff4d6 0%, #ffd166 40%, #ff9a5c 76%, #ff7a59 100%);
+    box-shadow:0 0 140px 30px rgba(255,160,90,0.5); }
+
+  .waves{ position:absolute; left:0; bottom:0; width:1080px; height:330px; display:block; }
+
+  /* Everything important stays inside the centre ~72% so a circular crop keeps it */
+  .content{ position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding-bottom:150px; }
+
+  .wordmark{ font-weight:800; font-size:210px; line-height:0.86; letter-spacing:-4px; color:#fff;
+    text-align:center;
+    text-shadow:0 8px 40px rgba(10,22,40,0.55), 0 0 90px rgba(255,122,89,0.4); }
+  .wordmark span{ display:block; }
+
+  .sports{ margin-top:36px; display:flex; align-items:center; gap:22px;
+    background:var(--bg); border:3px solid var(--accent); border-radius:100px;
+    padding:16px 46px 16px 40px; box-shadow:0 16px 46px rgba(10,22,40,0.55); }
+  .sports .dot{ width:20px; height:20px; border-radius:50%;
+    background:linear-gradient(180deg,var(--gold),var(--accent)); box-shadow:0 0 18px rgba(255,160,90,0.8); }
+  .sports .txt{ font-weight:700; font-size:58px; letter-spacing:20px; margin-right:-20px; color:var(--gold); }
+</style>
+</head>
+<body>
+  <div class="sky"></div>
+  <div class="sun-glow"></div>
+  <div class="sun"></div>
+
+  <svg class="waves" viewBox="0 0 1080 330" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,70 C150,20 310,130 470,70 S800,0 1080,60 L1080,330 L0,330 Z" fill="#ff7a59" opacity="0.92"/>
+    <path d="M0,140 C170,80 330,190 520,130 S860,70 1080,130 L1080,330 L0,330 Z" fill="#2f9bff"/>
+    <path d="M0,215 C160,165 360,265 560,210 S880,160 1080,215 L1080,330 L0,330 Z" fill="#0a1628"/>
+  </svg>
+
+  <div class="content">
+    <div class="wordmark">{% for line in wordmark_lines %}<span>{{ line }}</span>{% endfor %}</div>
+    <div class="sports"><span class="dot"></span><span class="txt">{{ subline }}</span></div>
+  </div>
+</body>
+</html>

@@ -30,8 +30,8 @@ from pwhl_btn.analytics.monte_carlo import run_validation
 
 SEASONS = [
     # (season_id, legend label, bar color)
-    (5, "Season 7 (6 teams)", "#8c52ff"),   # purple
-    (8, "Season 8 (8 teams)", "#ff8c42"),   # orange
+    (5, "24-25 (6 teams)", "#8c52ff"),   # purple
+    (8, "25-26 (8 teams)", "#ff8c42"),   # orange
 ]
 SNAPSHOTS = [
     (0.33, "33%"),
@@ -138,7 +138,7 @@ ax.legend(handles=legend_handles, loc="upper right",
 # ── Title & watermark ──────────────────────────────────────────────────────────
 
 ax.set_title(
-    "Monte Carlo Model Accuracy by Season Snapshot\nSeason 7 vs Season 8  (ρ annotated, * = p < 0.05)",
+    "Monte Carlo Model Accuracy by Season Snapshot\n24-25 vs 25-26  (ρ annotated, * = p < 0.05)",
     color=FG, fontsize=13, fontweight="500", pad=10,
 )
 fig.text(0.99, 0.01, "ByTheNumbers · PWHL Analytics",

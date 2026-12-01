@@ -33,7 +33,7 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 SNAPSHOT_PCT = 0.67
 SEASONS = [
     # (season_id, legend label, color)
-    (8, "Season 8 (8 teams)", "#8c52ff"),   # purple
+    (8, "25-26 (8 teams)", "#8c52ff"),   # purple
 ]
 
 # BTN brand palette
@@ -59,7 +59,7 @@ if not series:
 
 # ── Figure ────────────────────────────────────────────────────────────────────
 
-fig, ax = plt.subplots(figsize=(6.2, 6.2))
+fig, ax = plt.subplots(figsize=(9, 5.5))
 fig.patch.set_facecolor(BG)
 ax.set_facecolor(BG)
 
@@ -101,7 +101,8 @@ for label, color, teams in series:
 
 ax.set_xlim(lo, hi)
 ax.set_ylim(lo, hi)
-ax.set_aspect("equal", adjustable="box")
+# Identical x/y limits keep the y=x diagonal a fair reference; aspect is left
+# free (not "equal") so the panel fills a landscape rectangle for the board.
 ax.tick_params(colors=FG, which="both", length=0, labelsize=9)
 for spine in ax.spines.values():
     spine.set_edgecolor(GRID)
@@ -132,7 +133,7 @@ ax.legend(handles=legend_handles, loc="upper left", fontsize=8.5,
 # ── Title & watermark ──────────────────────────────────────────────────────────
 
 ax.set_title(
-    "Season 8 Calibration: Predicted vs Actual Final Points",
+    "25-26 Calibration: Predicted vs Actual Final Points",
     color=FG, fontsize=14, fontweight="600", pad=24, loc="center",
 )
 ax.text(0.5, 1.03,

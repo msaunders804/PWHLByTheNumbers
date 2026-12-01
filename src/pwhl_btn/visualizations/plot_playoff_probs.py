@@ -122,7 +122,7 @@ hits = sum(1 for i, t in enumerate(teams)
 
 # Bold title (method) with a subtitle reporting accuracy vs final standings
 ax.set_title(
-    "Monte Carlo Playoff Prediction @ 67% of the Season",
+    "Monte Carlo Playoff Prediction @ 67% of the Season  (25-26)",
     color=FG, fontsize=15, fontweight="600", pad=24, loc="center",
 )
 ax.text(0.5, 1.035,

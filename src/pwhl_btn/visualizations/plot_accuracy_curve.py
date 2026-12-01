@@ -1,9 +1,10 @@
 """
 plot_accuracy_curve.py — Spearman rank correlation vs season progress chart.
 
-Season 7 hardcoded (complete, values fixed).
-Season 8 computed live from the DB (season complete) via run_validation at each
-snapshot. Requires PWHL_DATABASE_URL to be set.
+Both seasons are computed live from the DB (both complete) via run_validation at
+each snapshot. Significance (p < 0.05) is derived per-point, so no single global
+threshold line is drawn — the critical rho differs between the 6-team (S7) and
+8-team (S8) seasons. Requires PWHL_DATABASE_URL to be set.
 
 Outputs:
     output/accuracy_curve.png
@@ -25,34 +26,34 @@ PWHL_BTN_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_DIR   = PWHL_BTN_DIR / "output"
 OUTPUT_DIR.mkdir(exist_ok=True)
 
+S7_SEASON_ID = 5
 S8_SEASON_ID = 8
 SNAPSHOT_PCTS = [33, 50, 67, 80, 90]
 
-# ── Season 7 — hardcoded (season complete) ────────────────────────────────────
 
-S7_DATA = [
-    # (pct, spearman, significant)
-    (33,  0.143, False),
-    (50,  0.771, False),
-    (67,  0.886, True),
-    (80,  0.943, True),
-    (90,  0.943, True),
-]
+def compute_season(season_id: int, label: str) -> list:
+    """Run validation at each snapshot; return [(pct, rho, significant), ...]."""
+    print(f"  Running {label} validation at each snapshot...")
+    data = []
+    for pct in SNAPSHOT_PCTS:
+        result = run_validation(season_id=season_id, game_pct=pct / 100, verbose=False)
+        if not result:
+            print(f"    {pct}% — skipped (no data)")
+            continue
+        rho = result["spearman"]
+        sig = result["p_value"] < 0.05
+        data.append((pct, rho, sig))
+        print(f"    {pct}% — rho={rho:.3f}  p={result['p_value']:.3f}  {'*' if sig else ''}")
+    return data
 
-# ── Season 8 — computed live from the DB (season complete) ────────────────────
 
-print("  Running Season 8 validation at each snapshot...")
-S8_DATA = []
-for pct in SNAPSHOT_PCTS:
-    result = run_validation(season_id=S8_SEASON_ID, game_pct=pct / 100, verbose=False)
-    if not result:
-        print(f"    {pct}% — skipped (no data)")
-        continue
-    rho = result["spearman"]
-    sig = result["p_value"] < 0.05
-    S8_DATA.append((pct, rho, sig))
-    print(f"    {pct}% — rho={rho:.3f}  p={result['p_value']:.3f}  {'*' if sig else ''}")
+# ── Both seasons — computed live from the DB ──────────────────────────────────
 
+S7_DATA = compute_season(S7_SEASON_ID, "24-25 (6 teams)")
+S8_DATA = compute_season(S8_SEASON_ID, "25-26 (8 teams)")
+
+if not S7_DATA:
+    raise SystemExit("  No Season 7 data returned — is season_id=5 populated in the DB?")
 if not S8_DATA:
     raise SystemExit("  No Season 8 data returned — is season_id=8 populated in the DB?")
 
@@ -83,74 +84,50 @@ ax.yaxis.grid(True, color=GRID, linewidth=0.6, linestyle="--", zorder=0)
 ax.xaxis.grid(True, color=GRID, linewidth=0.4, linestyle=":", zorder=0)
 ax.set_axisbelow(True)
 
-# p < 0.05 threshold line
-ax.axhline(y=0.829, color=GRID, linewidth=0.8, linestyle="--", zorder=1)
-ax.text(26.5, 0.845, "p < 0.05 threshold", color="#999999",
-        fontsize=8, va="bottom", style="italic")
+# ── Plot helper ───────────────────────────────────────────────────────────────
 
-# ── Season 7 ──────────────────────────────────────────────────────────────────
+def plot_season(data, color, label, label_dy, offsets=None):
+    """
+    Plot one season's curve. Filled marker = significant (p < 0.05),
+    hollow = not. label_dy sets whether rho labels sit above (+) or below (-)
+    the line, to keep the two series' labels from colliding.
+    """
+    offsets = offsets or {}
+    pts = sorted(data, key=lambda p: p[0])
+    ax.plot([x for x, _, _ in pts], [y for _, y, _ in pts],
+            color=color, linewidth=2.2, linestyle="-",
+            zorder=4, label=label)
+    for x, y, sig in pts:
+        ax.plot(x, y, "o", color=color, markersize=8 if sig else 7,
+                markerfacecolor=color if sig else BG,
+                markeredgewidth=1.5, zorder=5)
+        # Per-point override (dx, dy, ha) for the crowded back-half labels;
+        # otherwise fall back to the season default (5, label_dy, "left").
+        dx, dy, ha = offsets.get(x, (5, label_dy, "left"))
+        ax.annotate(f"rho={y:.3f}", xy=(x, y), xytext=(dx, dy),
+                    textcoords="offset points", color=color, ha=ha,
+                    fontsize=12.5 if sig else 12,
+                    alpha=1.0 if sig else 0.65)
 
-s7_nosig = [(x, y) for x, y, s in S7_DATA if not s]
-s7_sig   = [(x, y) for x, y, s in S7_DATA if s]
 
-# Solid line through all S7 points
-s7_all = sorted([(x, y) for x, y, _ in S7_DATA], key=lambda p: p[0])
-ax.plot([x for x, y in s7_all], [y for x, y in s7_all],
-        color=S7_COLOR, linewidth=2.2, linestyle="-",
-        zorder=4, label="Season 7 - validation")
-
-# Hollow markers + muted labels for non-significant
-label_offsets_nosig = {
-    (33,  0.143): (5, 6),
-    (50,  0.771): (5, -16),
-}
-for x, y in s7_nosig:
-    ax.plot(x, y, "o", color=S7_COLOR, markersize=7,
-            markerfacecolor=BG, markeredgewidth=1.5, zorder=5)
-    dx, dy = label_offsets_nosig.get((x, y), (5, 6))
-    ax.annotate(f"rho={y:.3f}", xy=(x, y), xytext=(dx, dy),
-                textcoords="offset points", color=S7_COLOR,
-                fontsize=12, alpha=0.65)
-
-# Filled markers + labels for significant
-label_offsets_s7 = {
-    (67, 0.886): (-4, -18),
-    (80, 0.943): (5, 6),
-    (90, 0.943): (5, -16),
-}
-for x, y in s7_sig:
-    ax.plot(x, y, "o", color=S7_COLOR, markersize=8,
-            markerfacecolor=S7_COLOR, zorder=5)
-    dx, dy = label_offsets_s7.get((x, y), (5, 6))
-    ax.annotate(f"rho={y:.3f}", xy=(x, y), xytext=(dx, dy),
-                textcoords="offset points", color=S7_COLOR, fontsize=12.5)
-
-# ── Season 8 ──────────────────────────────────────────────────────────────────
-
-s8_all = sorted(S8_DATA, key=lambda p: p[0])
-ax.plot([x for x, _, _ in s8_all], [y for _, y, _ in s8_all],
-        color=S8_COLOR, linewidth=2.2, linestyle="-",
-        zorder=4, label="Season 8 - validation")
-
-# Labels placed below the S8 line to avoid colliding with S7 labels above.
-for x, y, sig in s8_all:
-    ax.plot(x, y, "o", color=S8_COLOR, markersize=8 if sig else 7,
-            markerfacecolor=S8_COLOR if sig else BG,
-            markeredgewidth=1.5, zorder=5)
-    ax.annotate(f"rho={y:.3f}", xy=(x, y), xytext=(5, -16),
-                textcoords="offset points", color=S8_COLOR,
-                fontsize=12.5 if sig else 12,
-                alpha=1.0 if sig else 0.65)
+# S7 labels above the line, S8 labels below — reduces overlap where the two
+# curves converge in the back half of the season. At 80% the two points nearly
+# coincide, so the labels flank them (S7 up-left, S8 up-right); at 90% both sit
+# to the left of their points to avoid the right frame edge.
+plot_season(S7_DATA, S7_COLOR, "24-25 - validation", label_dy=8,
+            offsets={80: (8, 1, "left"), 90: (8, 2, "left")})
+plot_season(S8_DATA, S8_COLOR, "25-26 - validation", label_dy=-16,
+            offsets={80: (8, 15, "left"), 90: (8, 2, "left")})
 
 # ── Legend ────────────────────────────────────────────────────────────────────
 
 handles = [
     mlines.Line2D([], [], color=S7_COLOR, linewidth=2.2, linestyle="-",
                   marker="o", markersize=7, markerfacecolor=S7_COLOR,
-                  label="Season 7 (6 teams)"),
+                  label="24-25 (6 teams)"),
     mlines.Line2D([], [], color=S8_COLOR, linewidth=2.2, linestyle="-",
                   marker="o", markersize=7, markerfacecolor=S8_COLOR,
-                  label="Season 8 (8 teams)"),
+                  label="25-26 (8 teams)"),
     mlines.Line2D([], [], color=FG, linewidth=0, marker="o", markersize=7,
                   markerfacecolor=BG, markeredgecolor=FG, markeredgewidth=1.5,
                   label="hollow = not significant (p ≥ 0.05)"),
@@ -165,6 +142,16 @@ ax.set_xlabel("Season progress (% of games played)",
               color=FG, fontsize=14, labelpad=8)
 ax.set_ylabel("Spearman rank correlation (rho)",
               color=FG, fontsize=14, labelpad=8)
+
+ax.set_title(
+    "Predictive Accuracy Rises Through the Season",
+    color=FG, fontsize=15, fontweight="600", pad=24, loc="center",
+)
+ax.text(0.5, 1.03,
+        "Spearman rank correlation · 24-25 (6 teams) vs 25-26 (8 teams)",
+        transform=ax.transAxes, ha="center", va="bottom",
+        color="#888888", fontsize=9.5)
+
 fig.text(0.99, 0.01, "ByTheNumbers · PWHL Analytics",
          ha="right", va="bottom", color="#444444", fontsize=7.5)
 
