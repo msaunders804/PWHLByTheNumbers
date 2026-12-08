@@ -37,7 +37,13 @@
       "Bash(PYTHONPATH=src ./pwhl/bin/python -m uvicorn pwhl_btn.web.app:app --reload --port 8000)",
       "Bash(PYTHONPATH=src ./pwhl/bin/uvicorn pwhl_btn.web.app:app --reload --port 8000)",
       "Bash(PYTHONPATH=src python3 -c \"from pwhl_btn.web.app import app; print\\('app imports ok'\\)\")",
-      "Bash(PYTHONPATH=src python3 -m uvicorn pwhl_btn.web.app:app --reload --port 8000)"
+      "Bash(PYTHONPATH=src python3 -m uvicorn pwhl_btn.web.app:app --reload --port 8000)",
+      "Bash(env)",
+      "Bash(git checkout *)",
+      "Bash(git merge *)",
+      "Bash(grep *)",
+      "Bash(sed -i 's/SELECT team_id,team_code FROM teams WHERE season_id=8/SELECT team_id,team_code FROM teams ORDER BY season_id DESC/' why_dip.py)",
+      "Bash(PYTHONPATH=src python /tmp/why_dip.py)"
     ]
   }
 }
