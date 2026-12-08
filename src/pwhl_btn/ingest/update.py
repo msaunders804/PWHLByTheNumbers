@@ -82,10 +82,9 @@ def run_update(dry_run: bool = False):
     if already_final:
         print(f"  {len(already_final)} games already final in DB")
     else:
-        print("  No final games in DB — run backfill.py first for historical data")
-        print("  Run backfill_schedule.py to seed the full schedule")
-        session.close()
-        return
+        # First pull of a season: nothing is final yet, so every completed
+        # game in the schedule is new.
+        print("  No final games in DB yet for this season — loading all completed games")
 
     # Find newly completed games
     print(f"\n[3/3] Checking for newly completed games...")
