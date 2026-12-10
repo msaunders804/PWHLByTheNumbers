@@ -1,3 +1,7 @@
+> **Retired (December 2026).** This project is no longer maintained and its scheduled jobs are switched off.
+> The work continues at [undertowsports.com](https://undertowsports.com).
+> Player photos and team logos have been removed from this repository, so the slide renderers will not run as they are.
+
 # ByTheNumbers — PWHL Analytics Platform
 
 Public-facing analytics and social media platform for the Professional Women's Hockey League. Built to provide the same depth of data coverage routinely applied to men's leagues.
